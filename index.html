@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnir Ballari Tizimi</title>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 0;
+            text-align: center;
+            margin-bottom: 2rem;
+            border-radius: 5px;
+        }
+
+        h1 {
+            margin-bottom: 0.5rem;
+        }
+
+        .section {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .score-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            background-color: transparent;
+        }
+
+        .score-input:focus {
+            background-color: #fff;
+            border-color: #3498db;
+            outline: none;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        .sort-btn {
+            background-color: #2ecc71;
+        }
+
+        .sort-btn:hover {
+            background-color: #27ae60;
+        }
+
+        .export-btn {
+            background-color: #e74c3c;
+        }
+
+        .export-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        .page-indicator {
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .group-inputs {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .group-input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background-color: #2ecc71;
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            display: none;
+        }
+
+        .empty-cell {
+            color: #bbb;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .group-inputs {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            table {
+                font-size: 14px;
+            }
+
+            th, td {
+                padding: 8px 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .group-inputs {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 6px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="notification" id="notification">Ma'lumotlar saqlandi!</div>
+
+    <div class="container">
+        <header>
+            <h1>Turnir Ballari Tizimi</h1>
+            <p>Guruhlar va ularning ballarini boshqarish</p>
+        </header>
+
+        <!-- Bo'lim 1: Guruhlarni kiritish -->
+        <section id="section1" class="section active">
+            <h2>1-Bo'lim: Guruhlarni kiritish</h2>
+            <div class="group-inputs" id="groupInputs1">
+                <!-- JavaScript orqali 30 ta input yaratiladi -->
+            </div>
+            <div class="buttons">
+                <button id="confirmSection1">Tasdiqlash</button>
+            </div>
+        </section>
+
+        <!-- Bo'lim 2: 1-4 Roundlar -->
+        <section id="section2" class="section">
+            <h2>1-Bo'lim: 1-4 Roundlar</h2>
+            <div class="page-indicator">1/3 sahifa</div>
+            <table id="tableSection2">
+                <thead>
+                    <tr>
+                        <th>Guruhlar</th>
+                        <th>Round 1</th>
+                        <th>Round 2</th>
+                        <th>Round 3</th>
+                        <th>Round 4</th>
+                        <th>Umumiy Ballar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- JavaScript orqali qatorlar yaratiladi -->
+                </tbody>
+            </table>
+            <div class="nav-buttons">
+                <button id="prevSection1">Oldingi sahifa</button>
+                <div>
+                    <button id="sortSection2" class="sort-btn">Tartiblash</button>
+                    <button id="exportSection2" class="export-btn">Excelga saqlash</button>
+                </div>
+                <button id="nextSection2">Keyingi sahifa</button>
+            </div>
+        </section>
+
+        <!-- Bo'lim 3: 5-8 Roundlar -->
+        <section id="section3" class="section">
+            <h2>2-Bo'lim: 5-8 Roundlar</h2>
+            <div class="page-indicator">2/3 sahifa</div>
+            <table id="tableSection3">
+                <thead>
+                    <tr>
+                        <th>Guruhlar</th>
+                        <th>1-Bo'lim Umumiy</th>
+                        <th>Round 5</th>
+                        <th>Round 6</th>
+                        <th>Round 7</th>
+                        <th>Round 8</th>
+                        <th>Umumiy Ballar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- JavaScript orqali qatorlar yaratiladi -->
+                </tbody>
+            </table>
+            <div class="nav-buttons">
+                <button id="prevSection2">Oldingi sahifa</button>
+                <div>
+                    <button id="sortSection3" class="sort-btn">Tartiblash</button>
+                    <button id="exportSection3" class="export-btn">Excelga saqlash</button>
+                </div>
+                <button id="nextSection3">Keyingi sahifa</button>
+            </div>
+        </section>
+
+        <!-- Bo'lim 4: 9-Round (Vabank) -->
+        <section id="section4" class="section">
+            <h2>3-Bo'lim: 9-Round (Vabank)</h2>
+            <div class="page-indicator">3/3 sahifa</div>
+            <table id="tableSection4">
+                <thead>
+                    <tr>
+                        <th>Guruhlar</th>
+                        <th>1-2 Bo'lim Umumiy</th>
+                        <th>Round 9 (Vabank)</th>
+                        <th>Umumiy Ballar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- JavaScript orqali qatorlar yaratiladi -->
+                </tbody>
+            </table>
+            <div class="nav-buttons">
+                <button id="prevSection3">Oldingi sahifa</button>
+                <div>
+                    <button id="sortSection4" class="sort-btn">Tartiblash</button>
+                    <button id="exportSection4" class="export-btn">Excelga saqlash</button>
+                </div>
+                <button id="finishBtn">Yakunlash</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // O'zgaruvchilar
+        let groups = [];
+        let section1Data = [];
+        let section2Data = [];
+        let section3Data = [];
+
+        // DOM elementlari
+        const section1 = document.getElementById('section1');
+        const section2 = document.getElementById('section2');
+        const section3 = document.getElementById('section3');
+        const section4 = document.getElementById('section4');
+        const groupInputs1 = document.getElementById('groupInputs1');
+        const tableSection2 = document.querySelector('#tableSection2 tbody');
+        const tableSection3 = document.querySelector('#tableSection3 tbody');
+        const tableSection4 = document.querySelector('#tableSection4 tbody');
+        const notification = document.getElementById('notification');
+
+        // Sahifani yuklaganda saqlangan ma'lumotlarni yuklash
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSavedData();
+        });
+
+        // Ma'lumotlarni saqlash
+        function saveData() {
+            localStorage.setItem('turnirGroups', JSON.stringify(groups));
+            localStorage.setItem('turnirSection1Data', JSON.stringify(section1Data));
+            localStorage.setItem('turnirSection2Data', JSON.stringify(section2Data));
+            localStorage.setItem('turnirSection3Data', JSON.stringify(section3Data));
+
+            // Bildirishnoma ko'rsatish
+            showNotification('Ma\'lumotlar saqlandi!');
+        }
+
+        // Saqlangan ma'lumotlarni yuklash
+        function loadSavedData() {
+            const savedGroups = localStorage.getItem('turnirGroups');
+            const savedSection1Data = localStorage.getItem('turnirSection1Data');
+            const savedSection2Data = localStorage.getItem('turnirSection2Data');
+            const savedSection3Data = localStorage.getItem('turnirSection3Data');
+
+            if (savedGroups) {
+                groups = JSON.parse(savedGroups);
+
+                // 1-bo'lim inputlarini to'ldirish
+                for (let i = 1; i <= 30; i++) {
+                    const input = document.getElementById(`group${i}`);
+                    if (input && groups[i-1]) {
+                        input.value = groups[i-1];
+                    }
+                }
+            }
+
+            if (savedSection1Data) {
+                section1Data = JSON.parse(savedSection1Data);
+                fillTableSection2();
+            }
+
+            if (savedSection2Data) {
+                section2Data = JSON.parse(savedSection2Data);
+                fillTableSection3();
+            }
+
+            if (savedSection3Data) {
+                section3Data = JSON.parse(savedSection3Data);
+                fillTableSection4();
+            }
+        }
+
+        // Bildirishnoma ko'rsatish
+        function showNotification(message) {
+            notification.textContent = message;
+            notification.style.display = 'block';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Excel faylga saqlash - 1-bo'lim (1-4 roundlar)
+        function exportToExcelSection2() {
+            const wb = XLSX.utils.book_new();
+
+            // 1-4 roundlar jadvali - barcha guruhlar va ularning barcha round ballari
+            const allRoundsData = [
+                ["O'rin", "Guruhlar", "Round 1", "Round 2", "Round 3", "Round 4", "Umumiy Ballar"]
+            ];
+
+            // Tartiblangan ma'lumotlarni olish
+            const sortedData = [...section1Data].sort((a, b) => b.total - a.total);
+
+            sortedData.forEach((group, index) => {
+                const row = [
+                    index + 1,
+                    group.name,
+                    group.rounds[0] || 0,
+                    group.rounds[1] || 0,
+                    group.rounds[2] || 0,
+                    group.rounds[3] || 0,
+                    group.total || 0
+                ];
+                allRoundsData.push(row);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(allRoundsData);
+
+            // Stil qo'shish
+            const wscols = [
+                {wch: 4},  // O'rin
+                {wch: 30}, // Guruhlar
+                {wch: 7},  // Round 1
+                {wch: 7},  // Round 2
+                {wch: 7},  // Round 3
+                {wch: 7},  // Round 4
+                {wch: 13}  // Umumiy Ballar
+            ];
+            ws['!cols'] = wscols;
+
+            // PowerPoint albom o'lchami (16:9)
+            ws['!pageSetup'] = {
+                paperSize: 9, // A4
+                orientation: 'landscape',
+                fitToPage: true,
+                fitToWidth: 1,
+                fitToHeight: 1
+            };
+
+            // Sarlavha qatoriga stil (bold va markaz)
+            if (!ws['!rows']) ws['!rows'] = [];
+            ws['!rows'][0] = {
+                hpt: 30,
+                hpx: 40,
+                customFormat: true
+            };
+
+            // Barcha qatorlar uchun markazlashtirish
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const cell_address = {c: C, r: R};
+                    const cell_ref = XLSX.utils.encode_cell(cell_address);
+                    if (!ws[cell_ref]) continue;
+
+                    if (!ws[cell_ref].s) ws[cell_ref].s = {};
+                    ws[cell_ref].s.alignment = { horizontal: 'center', vertical: 'center' };
+                    ws[cell_ref].s.font = { name: 'Times New Roman', sz: 11 };
+
+                    // Birinchi qator bold
+                    if (R === 0) {
+                        ws[cell_ref].s.font.bold = true;
+                        ws[cell_ref].s.fill = { fgColor: { rgb: "DDEBF7" } };
+                    }
+
+                    // O'rinlar ustuni bold
+                    if (C === 0 && R > 0) {
+                        ws[cell_ref].s.font.bold = true;
+                    }
+
+                    // Rangli qatorlar
+                    if (R > 0) {
+                        if (R === 1) ws[cell_ref].s.fill = { fgColor: { rgb: "FFF2CC" } }; // 1-o'rin - och sariq
+                        else if (R === 2) ws[cell_ref].s.fill = { fgColor: { rgb: "E6F3FF" } }; // 2-o'rin - och ko'k
+                        else if (R === 3) ws[cell_ref].s.fill = { fgColor: { rgb: "E8F5E8" } }; // 3-o'rin - och yashil
+                        else if (R % 2 === 0) ws[cell_ref].s.fill = { fgColor: { rgb: "F9F9F9" } }; // Juft qatorlar
+                        else ws[cell_ref].s.fill = { fgColor: { rgb: "FFFFFF" } }; // Toq qatorlar
+                    }
+
+                    // Chegara qo'shish
+                    ws[cell_ref].s.border = {
+                        top: { style: 'thin', color: { rgb: "000000" } },
+                        left: { style: 'thin', color: { rgb: "000000" } },
+                        bottom: { style: 'thin', color: { rgb: "000000" } },
+                        right: { style: 'thin', color: { rgb: "000000" } }
+                    };
+                }
+            }
+
+            XLSX.utils.book_append_sheet(wb, ws, "1-4 Roundlar");
+            XLSX.writeFile(wb, `1-4_Roundlar.xlsx`);
+            showNotification('1-4 Roundlar Excel fayliga saqlandi!');
+        }
+
+        // Excel faylga saqlash - 2-bo'lim (1-8 roundlar)
+        function exportToExcelSection3() {
+            const wb = XLSX.utils.book_new();
+
+            // 1-8 roundlar jadvali - barcha guruhlar va ularning barcha round ballari
+            const allRoundsData = [
+                ["O'rin", "Guruhlar", "Round 1", "Round 2", "Round 3", "Round 4", "Round 5", "Round 6", "Round 7", "Round 8", "Umumiy Ballar"]
+            ];
+
+            // Tartiblangan ma'lumotlarni olish
+            const sortedData = [...section2Data].sort((a, b) => b.total - a.total);
+
+            sortedData.forEach((group, index) => {
+                // Guruhning 1-bo'limdagi ma'lumotlarini topish
+                const section1Group = section1Data.find(g => g.name === group.name);
+
+                const row = [
+                    index + 1,
+                    group.name,
+                    (section1Group ? section1Group.rounds[0] : 0) || 0,
+                    (section1Group ? section1Group.rounds[1] : 0) || 0,
+                    (section1Group ? section1Group.rounds[2] : 0) || 0,
+                    (section1Group ? section1Group.rounds[3] : 0) || 0,
+                    group.rounds[0] || 0,
+                    group.rounds[1] || 0,
+                    group.rounds[2] || 0,
+                    group.rounds[3] || 0,
+                    group.total || 0
+                ];
+                allRoundsData.push(row);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(allRoundsData);
+
+            // Stil qo'shish
+            const wscols = [
+                {wch: 4},  // O'rin
+                {wch: 30}, // Guruhlar
+                {wch: 7},  // Round 1
+                {wch: 7},  // Round 2
+                {wch: 7},  // Round 3
+                {wch: 7},  // Round 4
+                {wch: 7},  // Round 5
+                {wch: 7},  // Round 6
+                {wch: 7},  // Round 7
+                {wch: 7},  // Round 8
+                {wch: 13}  // Umumiy Ballar
+            ];
+            ws['!cols'] = wscols;
+
+            // PowerPoint albom o'lchami (16:9)
+            ws['!pageSetup'] = {
+                paperSize: 9, // A4
+                orientation: 'landscape',
+                fitToPage: true,
+                fitToWidth: 1,
+                fitToHeight: 1
+            };
+
+            // Barcha qatorlar uchun markazlashtirish
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const cell_address = {c: C, r: R};
+                    const cell_ref = XLSX.utils.encode_cell(cell_address);
+                    if (!ws[cell_ref]) continue;
+
+                    if (!ws[cell_ref].s) ws[cell_ref].s = {};
+                    ws[cell_ref].s.alignment = { horizontal: 'center', vertical: 'center' };
+                    ws[cell_ref].s.font = { name: 'Times New Roman', sz: 11 };
+
+                    // Birinchi qator bold
+                    if (R === 0) {
+                        ws[cell_ref].s.font.bold = true;
+                        ws[cell_ref].s.fill = { fgColor: { rgb: "DDEBF7" } };
+                    }
+
+                    // O'rinlar ustuni bold
+                    if (C === 0 && R > 0) {
+                        ws[cell_ref].s.font.bold = true;
+                    }
+
+                    // Rangli qatorlar
+                    if (R > 0) {
+                        if (R === 1) ws[cell_ref].s.fill = { fgColor: { rgb: "FFF2CC" } }; // 1-o'rin - och sariq
+                        else if (R === 2) ws[cell_ref].s.fill = { fgColor: { rgb: "E6F3FF" } }; // 2-o'rin - och ko'k
+                        else if (R === 3) ws[cell_ref].s.fill = { fgColor: { rgb: "E8F5E8" } }; // 3-o'rin - och yashil
+                        else if (R % 2 === 0) ws[cell_ref].s.fill = { fgColor: { rgb: "F9F9F9" } }; // Juft qatorlar
+                        else ws[cell_ref].s.fill = { fgColor: { rgb: "FFFFFF" } }; // Toq qatorlar
+                    }
+
+                    // Chegara qo'shish
+                    ws[cell_ref].s.border = {
+                        top: { style: 'thin', color: { rgb: "000000" } },
+                        left: { style: 'thin', color: { rgb: "000000" } },
+                        bottom: { style: 'thin', color: { rgb: "000000" } },
+                        right: { style: 'thin', color: { rgb: "000000" } }
+                    };
+                }
+            }
+
+            XLSX.utils.book_append_sheet(wb, ws, "1-8 Roundlar");
+            XLSX.writeFile(wb, `1-8_Roundlar.xlsx`);
+            showNotification('1-8 Roundlar Excel fayliga saqlandi!');
+        }
+
+        // Excel faylga saqlash - 3-bo'lim (1-9 roundlar)
+        function exportToExcelSection4() {
+            const wb = XLSX.utils.book_new();
+
+            // 1-9 roundlar jadvali - barcha guruhlar va ularning barcha round ballari
+            const allRoundsData = [
+                ["O'rin", "Guruhlar", "Round 1", "Round 2", "Round 3", "Round 4", "Round 5", "Round 6", "Round 7", "Round 8", "Round 9", "Umumiy Ballar"]
+            ];
+
+            // Tartiblangan ma'lumotlarni olish
+            const sortedData = [...section3Data].sort((a, b) => b.total - a.total);
+
+            sortedData.forEach((group, index) => {
+                // Guruhning 1-bo'limdagi ma'lumotlarini topish
+                const section1Group = section1Data.find(g => g.name === group.name);
+                // Guruhning 2-bo'limdagi ma'lumotlarini topish
+                const section2Group = section2Data.find(g => g.name === group.name);
+
+                const row = [
+                    index + 1,
+                    group.name,
+                    (section1Group ? section1Group.rounds[0] : 0) || 0,
+                    (section1Group ? section1Group.rounds[1] : 0) || 0,
+                    (section1Group ? section1Group.rounds[2] : 0) || 0,
+                    (section1Group ? section1Group.rounds[3] : 0) || 0,
+                    (section2Group ? section2Group.rounds[0] : 0) || 0,
+                    (section2Group ? section2Group.rounds[1] : 0) || 0,
+                    (section2Group ? section2Group.rounds[2] : 0) || 0,
+                    (section2Group ? section2Group.rounds[3] : 0) || 0,
+                    group.rounds[0] || 0,
+                    group.total || 0
+                ];
+                allRoundsData.push(row);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(allRoundsData);
+
+            // Stil qo'shish
+            const wscols = [
+                {wch: 4},  // O'rin
+                {wch: 30}, // Guruhlar
+                {wch: 7},  // Round 1
+                {wch: 7},  // Round 2
+                {wch: 7},  // Round 3
+                {wch: 7},  // Round 4
+                {wch: 7},  // Round 5
+                {wch: 7},  // Round 6
+                {wch: 7},  // Round 7
+                {wch: 7},  // Round 8
+                {wch: 7},  // Round 9
+                {wch: 13}  // Umumiy Ballar
+            ];
+            ws['!cols'] = wscols;
+
+            // PowerPoint albom o'lchami (16:9)
+            ws['!pageSetup'] = {
+                paperSize: 9, // A4
+                orientation: 'landscape',
+                fitToPage: true,
+                fitToWidth: 1,
+                fitToHeight: 1
+            };
+
+            // Barcha qatorlar uchun markazlashtirish
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const cell_address = {c: C, r: R};
+                    const cell_ref = XLSX.utils.encode_cell(cell_address);
+                    if (!ws[cell_ref]) continue;
+
+                    if (!ws[cell_ref].s) ws[cell_ref].s = {};
+                    ws[cell_ref].s.alignment = { horizontal: 'center', vertical: 'center' };
+                    ws[cell_ref].s.font = { name: 'Times New Roman', sz: 11 };
+
+                    // Birinchi qator bold
+                    if (R === 0) {
+                        ws[cell_ref].s.font.bold = true;
+                        ws[cell_ref].s.fill = { fgColor: { rgb: "DDEBF7" } };
+                    }
+
+                    // O'rinlar ustuni bold
+                    if (C === 0 && R > 0) {
+                        ws[cell_ref].s.font.bold = true;
+                    }
+
+                    // Rangli qatorlar
+                    if (R > 0) {
+                        if (R === 1) ws[cell_ref].s.fill = { fgColor: { rgb: "FFF2CC" } }; // 1-o'rin - och sariq
+                        else if (R === 2) ws[cell_ref].s.fill = { fgColor: { rgb: "E6F3FF" } }; // 2-o'rin - och ko'k
+                        else if (R === 3) ws[cell_ref].s.fill = { fgColor: { rgb: "E8F5E8" } }; // 3-o'rin - och yashil
+                        else if (R % 2 === 0) ws[cell_ref].s.fill = { fgColor: { rgb: "F9F9F9" } }; // Juft qatorlar
+                        else ws[cell_ref].s.fill = { fgColor: { rgb: "FFFFFF" } }; // Toq qatorlar
+                    }
+
+                    // Chegara qo'shish
+                    ws[cell_ref].s.border = {
+                        top: { style: 'thin', color: { rgb: "000000" } },
+                        left: { style: 'thin', color: { rgb: "000000" } },
+                        bottom: { style: 'thin', color: { rgb: "000000" } },
+                        right: { style: 'thin', color: { rgb: "000000" } }
+                    };
+                }
+            }
+
+            XLSX.utils.book_append_sheet(wb, ws, "1-9 Roundlar");
+            XLSX.writeFile(wb, `Barcha_Roundlar_1-9.xlsx`);
+            showNotification('Barcha 1-9 Roundlar Excel fayliga saqlandi!');
+        }
+
+        // Input uchun maxsus funksiya - nollarni ko'rsatmaslik
+        function createScoreInput(value, groupIndex, roundIndex, className, updateFunction) {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.min = '0';
+            input.className = `score-input ${className}`;
+            input.dataset.group = groupIndex;
+            input.dataset.round = roundIndex;
+
+            // Agar qiymat 0 bo'lsa, inputni bo'sh qoldirish
+            if (value === 0) {
+                input.value = '';
+                input.classList.add('empty-cell');
+            } else {
+                input.value = value;
+            }
+
+            // Focus bo'lganda bo'sh katakni tozalash
+            input.addEventListener('focus', function() {
+                this.classList.remove('empty-cell');
+                if (this.value === '') {
+                    this.value = '';
+                }
+            });
+
+            // Focus yo'qolganida 0 qiymatini bo'sh qoldirish
+            input.addEventListener('blur', function() {
+                if (this.value === '' || this.value === '0') {
+                    this.value = '';
+                    this.classList.add('empty-cell');
+                } else {
+                    this.classList.remove('empty-cell');
+                }
+                updateFunction();
+            });
+
+            // Har bir input o'zgarishida yangilash
+            input.addEventListener('input', updateFunction);
+
+            return input;
+        }
+
+        // 1-bo'lim uchun 30 ta input yaratish
+        for (let i = 1; i <= 30; i++) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'group-input';
+            input.placeholder = `Guruh ${i}`;
+            input.id = `group${i}`;
+            groupInputs1.appendChild(input);
+        }
+
+        // Tasdiqlash tugmasi - 1-bo'lim
+        document.getElementById('confirmSection1').addEventListener('click', function() {
+            groups = [];
+            for (let i = 1; i <= 30; i++) {
+                const groupName = document.getElementById(`group${i}`).value.trim();
+                groups.push(groupName || `Guruh ${i}`);
+            }
+
+            // 1-bo'lim ma'lumotlarini yaratish
+            section1Data = groups.map(name => ({
+                name: name,
+                rounds: [0, 0, 0, 0],
+                total: 0
+            }));
+
+            // Jadvalni to'ldirish
+            fillTableSection2();
+
+            // Ma'lumotlarni saqlash
+            saveData();
+
+            // Sahifani o'zgartirish
+            section1.classList.remove('active');
+            section2.classList.add('active');
+        });
+
+        // 2-bo'lim jadvalini to'ldirish
+        function fillTableSection2() {
+            tableSection2.innerHTML = '';
+            section1Data.forEach((group, index) => {
+                const row = document.createElement('tr');
+
+                const groupCell = document.createElement('td');
+                groupCell.textContent = group.name;
+
+                const round1Cell = document.createElement('td');
+                round1Cell.appendChild(createScoreInput(group.rounds[0], index, 0, 'round-input', updateTotalsSection2));
+
+                const round2Cell = document.createElement('td');
+                round2Cell.appendChild(createScoreInput(group.rounds[1], index, 1, 'round-input', updateTotalsSection2));
+
+                const round3Cell = document.createElement('td');
+                round3Cell.appendChild(createScoreInput(group.rounds[2], index, 2, 'round-input', updateTotalsSection2));
+
+                const round4Cell = document.createElement('td');
+                round4Cell.appendChild(createScoreInput(group.rounds[3], index, 3, 'round-input', updateTotalsSection2));
+
+                const totalCell = document.createElement('td');
+                totalCell.className = 'total-cell';
+                totalCell.textContent = group.total === 0 ? '' : group.total;
+
+                row.appendChild(groupCell);
+                row.appendChild(round1Cell);
+                row.appendChild(round2Cell);
+                row.appendChild(round3Cell);
+                row.appendChild(round4Cell);
+                row.appendChild(totalCell);
+
+                tableSection2.appendChild(row);
+            });
+        }
+
+        // 2-bo'lim umumiy ballarni yangilash
+        function updateTotalsSection2() {
+            document.querySelectorAll('#tableSection2 tbody tr').forEach((row, index) => {
+                const inputs = row.querySelectorAll('.round-input');
+                let total = 0;
+                inputs.forEach(input => {
+                    total += parseInt(input.value) || 0;
+                });
+
+                // Ma'lumotlarni yangilash
+                section1Data[index].rounds = Array.from(inputs).map(input => parseInt(input.value) || 0);
+                section1Data[index].total = total;
+
+                // UI ni yangilash
+                const totalCell = row.querySelector('.total-cell');
+                totalCell.textContent = total === 0 ? '' : total;
+                if (total === 0) {
+                    totalCell.classList.add('empty-cell');
+                } else {
+                    totalCell.classList.remove('empty-cell');
+                }
+            });
+
+            // Ma'lumotlarni saqlash
+            saveData();
+        }
+
+        // 2-bo'lim tartiblash
+        document.getElementById('sortSection2').addEventListener('click', function() {
+            section1Data.sort((a, b) => b.total - a.total);
+            fillTableSection2();
+            saveData();
+            showNotification('Guruhlar ballar bo\'yicha tartiblandi!');
+        });
+
+        // 2-bo'lim Excel eksporti
+        document.getElementById('exportSection2').addEventListener('click', function() {
+            exportToExcelSection2();
+        });
+
+        // 2-bo'limdan 3-bo'limga o'tish
+        document.getElementById('nextSection2').addEventListener('click', function() {
+            // 2-bo'lim ma'lumotlarini yaratish
+            section2Data = section1Data.map(group => ({
+                name: group.name,
+                section1Total: group.total,
+                rounds: [0, 0, 0, 0],
+                total: group.total
+            }));
+
+            fillTableSection3();
+            section2.classList.remove('active');
+            section3.classList.add('active');
+        });
+
+        // 3-bo'lim jadvalini to'ldirish
+        function fillTableSection3() {
+            tableSection3.innerHTML = '';
+            section2Data.forEach((group, index) => {
+                const row = document.createElement('tr');
+
+                const groupCell = document.createElement('td');
+                groupCell.textContent = group.name;
+
+                const section1TotalCell = document.createElement('td');
+                section1TotalCell.className = 'section1-total';
+                section1TotalCell.textContent = group.section1Total === 0 ? '' : group.section1Total;
+                if (group.section1Total === 0) {
+                    section1TotalCell.classList.add('empty-cell');
+                }
+
+                const round5Cell = document.createElement('td');
+                round5Cell.appendChild(createScoreInput(group.rounds[0], index, 0, 'round-input-section3', updateTotalsSection3));
+
+                const round6Cell = document.createElement('td');
+                round6Cell.appendChild(createScoreInput(group.rounds[1], index, 1, 'round-input-section3', updateTotalsSection3));
+
+                const round7Cell = document.createElement('td');
+                round7Cell.appendChild(createScoreInput(group.rounds[2], index, 2, 'round-input-section3', updateTotalsSection3));
+
+                const round8Cell = document.createElement('td');
+                round8Cell.appendChild(createScoreInput(group.rounds[3], index, 3, 'round-input-section3', updateTotalsSection3));
+
+                const totalCell = document.createElement('td');
+                totalCell.className = 'total-cell-section3';
+                totalCell.textContent = group.total === 0 ? '' : group.total;
+                if (group.total === 0) {
+                    totalCell.classList.add('empty-cell');
+                }
+
+                row.appendChild(groupCell);
+                row.appendChild(section1TotalCell);
+                row.appendChild(round5Cell);
+                row.appendChild(round6Cell);
+                row.appendChild(round7Cell);
+                row.appendChild(round8Cell);
+                row.appendChild(totalCell);
+
+                tableSection3.appendChild(row);
+            });
+        }
+
+        // 3-bo'lim umumiy ballarni yangilash
+        function updateTotalsSection3() {
+            document.querySelectorAll('#tableSection3 tbody tr').forEach((row, index) => {
+                const inputs = row.querySelectorAll('.round-input-section3');
+                let roundTotal = 0;
+                inputs.forEach(input => {
+                    roundTotal += parseInt(input.value) || 0;
+                });
+
+                // Ma'lumotlarni yangilash
+                section2Data[index].rounds = Array.from(inputs).map(input => parseInt(input.value) || 0);
+                section2Data[index].total = section2Data[index].section1Total + roundTotal;
+
+                // UI ni yangilash
+                const totalCell = row.querySelector('.total-cell-section3');
+                totalCell.textContent = section2Data[index].total === 0 ? '' : section2Data[index].total;
+                if (section2Data[index].total === 0) {
+                    totalCell.classList.add('empty-cell');
+                } else {
+                    totalCell.classList.remove('empty-cell');
+                }
+            });
+
+            // Ma'lumotlarni saqlash
+            saveData();
+        }
+
+        // 3-bo'lim tartiblash
+        document.getElementById('sortSection3').addEventListener('click', function() {
+            section2Data.sort((a, b) => b.total - a.total);
+            fillTableSection3();
+            saveData();
+            showNotification('Guruhlar ballar bo\'yicha tartiblandi!');
+        });
+
+        // 3-bo'lim Excel eksporti
+        document.getElementById('exportSection3').addEventListener('click', function() {
+            exportToExcelSection3();
+        });
+
+        // 3-bo'limdan 4-bo'limga o'tish
+        document.getElementById('nextSection3').addEventListener('click', function() {
+            // 3-bo'lim ma'lumotlarini yaratish
+            section3Data = section2Data.map(group => ({
+                name: group.name,
+                section1and2Total: group.total,
+                rounds: [0], // Faqat 1 ta round (9-round)
+                total: group.total
+            }));
+
+            fillTableSection4();
+            section3.classList.remove('active');
+            section4.classList.add('active');
+        });
+
+        // 4-bo'lim jadvalini to'ldirish
+        function fillTableSection4() {
+            tableSection4.innerHTML = '';
+            section3Data.forEach((group, index) => {
+                const row = document.createElement('tr');
+
+                const groupCell = document.createElement('td');
+                groupCell.textContent = group.name;
+
+                const section1and2TotalCell = document.createElement('td');
+                section1and2TotalCell.className = 'section1and2-total';
+                section1and2TotalCell.textContent = group.section1and2Total === 0 ? '' : group.section1and2Total;
+                if (group.section1and2Total === 0) {
+                    section1and2TotalCell.classList.add('empty-cell');
+                }
+
+                const round9Cell = document.createElement('td');
+                round9Cell.appendChild(createScoreInput(group.rounds[0], index, 0, 'round-input-section4', updateTotalsSection4));
+
+                const totalCell = document.createElement('td');
+                totalCell.className = 'total-cell-section4';
+                totalCell.textContent = group.total === 0 ? '' : group.total;
+                if (group.total === 0) {
+                    totalCell.classList.add('empty-cell');
+                }
+
+                row.appendChild(groupCell);
+                row.appendChild(section1and2TotalCell);
+                row.appendChild(round9Cell);
+                row.appendChild(totalCell);
+
+                tableSection4.appendChild(row);
+            });
+        }
+
+        // 4-bo'lim umumiy ballarni yangilash
+        function updateTotalsSection4() {
+            document.querySelectorAll('#tableSection4 tbody tr').forEach((row, index) => {
+                const inputs = row.querySelectorAll('.round-input-section4');
+                let roundTotal = 0;
+                inputs.forEach(input => {
+                    roundTotal += parseInt(input.value) || 0;
+                });
+
+                // Ma'lumotlarni yangilash
+                section3Data[index].rounds = Array.from(inputs).map(input => parseInt(input.value) || 0);
+                section3Data[index].total = section3Data[index].section1and2Total + roundTotal;
+
+                // UI ni yangilash
+                const totalCell = row.querySelector('.total-cell-section4');
+                totalCell.textContent = section3Data[index].total === 0 ? '' : section3Data[index].total;
+                if (section3Data[index].total === 0) {
+                    totalCell.classList.add('empty-cell');
+                } else {
+                    totalCell.classList.remove('empty-cell');
+                }
+            });
+
+            // Ma'lumotlarni saqlash
+            saveData();
+        }
+
+        // 4-bo'lim tartiblash
+        document.getElementById('sortSection4').addEventListener('click', function() {
+            section3Data.sort((a, b) => b.total - a.total);
+            fillTableSection4();
+            saveData();
+            showNotification('Guruhlar ballar bo\'yicha tartiblandi!');
+        });
+
+        // 4-bo'lim Excel eksporti
+        document.getElementById('exportSection4').addEventListener('click', function() {
+            exportToExcelSection4();
+        });
+
+        // Orqaga qaytish tugmalari
+        document.getElementById('prevSection1').addEventListener('click', function() {
+            section2.classList.remove('active');
+            section1.classList.add('active');
+        });
+
+        document.getElementById('prevSection2').addEventListener('click', function() {
+            section3.classList.remove('active');
+            section2.classList.add('active');
+        });
+
+        document.getElementById('prevSection3').addEventListener('click', function() {
+            section4.classList.remove('active');
+            section3.classList.add('active');
+        });
+
+        // Yakunlash tugmasi
+        document.getElementById('finishBtn').addEventListener('click', function() {
+            // Barcha roundlarni Excel faylga saqlash
+            exportToExcelSection4();
+            alert("Turnir yakunlandi! Barcha roundlar natijalari Excel fayliga saqlandi.");
+        });
+    </script>
+</body>
+</html>
